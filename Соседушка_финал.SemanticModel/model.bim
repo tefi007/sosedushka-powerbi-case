@@ -1,0 +1,603 @@
+{
+ "name": "Соседушка_финал",
+ "compatibilityLevel": 1567,
+ "model": {
+  "culture": "ru-RU",
+  "defaultPowerBIDataSourceVersion": "powerBI_V3",
+  "tables": [
+   {
+    "name": "fact_sales",
+    "columns": [
+     {
+      "name": "id_чека",
+      "dataType": "int64",
+      "sourceColumn": "id_чека",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "дата_время",
+      "dataType": "dateTime",
+      "sourceColumn": "дата_время",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "id_магазина",
+      "dataType": "int64",
+      "sourceColumn": "id_магазина",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "id_товара",
+      "dataType": "int64",
+      "sourceColumn": "id_товара",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "id_клиента",
+      "dataType": "int64",
+      "sourceColumn": "id_клиента",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "количество",
+      "dataType": "int64",
+      "sourceColumn": "количество",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "цена_за_единицу",
+      "dataType": "double",
+      "sourceColumn": "цена_за_единицу",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "скидка_процент",
+      "dataType": "int64",
+      "sourceColumn": "скидка_процент",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "сумма_строки",
+      "dataType": "double",
+      "sourceColumn": "сумма_строки",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "способ_оплаты",
+      "dataType": "string",
+      "sourceColumn": "способ_оплаты",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "дата",
+      "dataType": "dateTime",
+      "sourceColumn": "дата",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "fact_sales",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tSource = Excel.Workbook(File.Contents(\"C:\\Users\\Tefi\\Desktop\\Kimi_stat\\Соседушка_данные.xlsx\"), true, true),",
+        "\tT = Table.SelectRows(Source, each [Item] = \"fact_sales\" and ([Kind] = \"Sheet\" or [Kind] = \"Table\")){0}[Data],",
+        "\tTyped = Table.TransformColumnTypes(T,{",
+        "\t\t{\"id_чека\", Int64.Type},",
+        "\t\t{\"дата_время\", type datetime},",
+        "\t\t{\"id_магазина\", Int64.Type},",
+        "\t\t{\"id_товара\", Int64.Type},",
+        "\t\t{\"id_клиента\", Int64.Type},",
+        "\t\t{\"количество\", Int64.Type},",
+        "\t\t{\"цена_за_единицу\", type number},",
+        "\t\t{\"скидка_процент\", Int64.Type},",
+        "\t\t{\"сумма_строки\", type number},",
+        "\t\t{\"способ_оплаты\", type text}",
+        "\t}),",
+        "\tAddDate = Table.AddColumn(Typed, \"дата\", each DateTime.Date([дата_время]), type date)",
+        "in",
+        "\tAddDate"
+       ]
+      }
+     }
+    ],
+    "measures": [
+     {
+      "name": "Выручка",
+      "expression": "SUM(fact_sales[сумма_строки])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Продано позиций",
+      "expression": "SUM(fact_sales[количество])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Количество чеков",
+      "expression": "DISTINCTCOUNT(fact_sales[id_чека])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Количество клиентов",
+      "expression": "DISTINCTCOUNT(fact_sales[id_клиента])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Средний чек",
+      "expression": "DIVIDE([Выручка],[Количество чеков])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Выручка всего",
+      "expression": "CALCULATE([Выручка],ALL(dim_stores))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Доля от общего",
+      "expression": "DIVIDE([Выручка],[Выручка всего])",
+      "formatString": "0.0%"
+     },
+     {
+      "name": "Выручка по картам",
+      "expression": "CALCULATE([Выручка],NOT(ISBLANK(fact_sales[id_клиента])))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Средний чек по карте",
+      "expression": "CALCULATE([Средний чек],NOT(ISBLANK(fact_sales[id_клиента])))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Средний чек без карты",
+      "expression": "CALCULATE([Средний чек],ISBLANK(fact_sales[id_клиента]))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Продажи пр. месяц",
+      "expression": "CALCULATE([Выручка],DATEADD(dim_calendar[Date],-1,MONTH))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Прирост к пр. месяцу %",
+      "expression": "DIVIDE([Выручка]-[Продажи пр. месяц],[Продажи пр. месяц])",
+      "formatString": "0.0%"
+     },
+     {
+      "name": "Продажи пр. год",
+      "expression": "CALCULATE([Выручка],SAMEPERIODLASTYEAR(dim_calendar[Date]))",
+      "formatString": "#,0"
+     },
+     {
+      "name": "YoY %",
+      "expression": "DIVIDE([Выручка]-[Продажи пр. год],[Продажи пр. год])",
+      "formatString": "0.0%"
+     },
+     {
+      "name": "Выручка YTD",
+      "expression": "TOTALYTD([Выручка],dim_calendar[Date])",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Прирост года к прошлому %",
+      "expression": "DIVIDE(CALCULATE([Выручка],dim_calendar[Год]=MAX(dim_calendar[Год])),CALCULATE([Выручка],dim_calendar[Год]=MAX(dim_calendar[Год])-1))-1",
+      "formatString": "0.0%"
+     }
+    ]
+   },
+   {
+    "name": "dim_stores",
+    "columns": [
+     {
+      "name": "id_магазина",
+      "dataType": "int64",
+      "sourceColumn": "id_магазина",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "наименование_магазина",
+      "dataType": "string",
+      "sourceColumn": "наименование_магазина",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "формат_магазина",
+      "dataType": "string",
+      "sourceColumn": "формат_магазина",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "город",
+      "dataType": "string",
+      "sourceColumn": "город",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "регион",
+      "dataType": "string",
+      "sourceColumn": "регион",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "площадь_кв_м",
+      "dataType": "int64",
+      "sourceColumn": "площадь_кв_м",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "дата_открытия",
+      "dataType": "dateTime",
+      "sourceColumn": "дата_открытия",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "dim_stores",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tSource = Excel.Workbook(File.Contents(\"C:\\Users\\Tefi\\Desktop\\Kimi_stat\\Соседушка_данные.xlsx\"), true, true),",
+        "\tT = Table.SelectRows(Source, each [Item] = \"dim_stores\" and ([Kind] = \"Sheet\" or [Kind] = \"Table\")){0}[Data],",
+        "\tTyped = Table.TransformColumnTypes(T,{",
+        "\t\t{\"id_магазина\", Int64.Type},",
+        "\t\t{\"наименование_магазина\", type text},",
+        "\t\t{\"формат_магазина\", type text},",
+        "\t\t{\"город\", type text},",
+        "\t\t{\"регион\", type text},",
+        "\t\t{\"площадь_кв_м\", Int64.Type},",
+        "\t\t{\"дата_открытия\", type datetime}",
+        "\t})",
+        "in",
+        "\tTyped"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "dim_products",
+    "columns": [
+     {
+      "name": "id_товара",
+      "dataType": "int64",
+      "sourceColumn": "id_товара",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "наименование_товара",
+      "dataType": "string",
+      "sourceColumn": "наименование_товара",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "бренд",
+      "dataType": "string",
+      "sourceColumn": "бренд",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "категория",
+      "dataType": "string",
+      "sourceColumn": "категория",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "подкатегория",
+      "dataType": "string",
+      "sourceColumn": "подкатегория",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "цена_закупки_руб",
+      "dataType": "double",
+      "sourceColumn": "цена_закупки_руб",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "цена_розничная_руб",
+      "dataType": "double",
+      "sourceColumn": "цена_розничная_руб",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "id_поставщика",
+      "dataType": "int64",
+      "sourceColumn": "id_поставщика",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "dim_products",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tSource = Excel.Workbook(File.Contents(\"C:\\Users\\Tefi\\Desktop\\Kimi_stat\\Соседушка_данные.xlsx\"), true, true),",
+        "\tT = Table.SelectRows(Source, each [Item] = \"dim_products\" and ([Kind] = \"Sheet\" or [Kind] = \"Table\")){0}[Data],",
+        "\tTyped = Table.TransformColumnTypes(T,{",
+        "\t\t{\"id_товара\", Int64.Type},",
+        "\t\t{\"наименование_товара\", type text},",
+        "\t\t{\"бренд\", type text},",
+        "\t\t{\"категория\", type text},",
+        "\t\t{\"подкатегория\", type text},",
+        "\t\t{\"цена_закупки_руб\", type number},",
+        "\t\t{\"цена_розничная_руб\", type number},",
+        "\t\t{\"id_поставщика\", Int64.Type}",
+        "\t})",
+        "in",
+        "\tTyped"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "dim_customers",
+    "columns": [
+     {
+      "name": "id_клиента",
+      "dataType": "int64",
+      "sourceColumn": "id_клиента",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "фио",
+      "dataType": "string",
+      "sourceColumn": "фио",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "пол",
+      "dataType": "string",
+      "sourceColumn": "пол",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "возраст",
+      "dataType": "int64",
+      "sourceColumn": "возраст",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "возрастная_группа",
+      "dataType": "string",
+      "sourceColumn": "возрастная_группа",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "регион_проживания",
+      "dataType": "string",
+      "sourceColumn": "регион_проживания",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "дата_регистрации_карты",
+      "dataType": "dateTime",
+      "sourceColumn": "дата_регистрации_карты",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "dim_customers",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tSource = Excel.Workbook(File.Contents(\"C:\\Users\\Tefi\\Desktop\\Kimi_stat\\Соседушка_данные.xlsx\"), true, true),",
+        "\tT = Table.SelectRows(Source, each [Item] = \"dim_customers\" and ([Kind] = \"Sheet\" or [Kind] = \"Table\")){0}[Data],",
+        "\tTyped = Table.TransformColumnTypes(T,{",
+        "\t\t{\"id_клиента\", Int64.Type},",
+        "\t\t{\"фио\", type text},",
+        "\t\t{\"пол\", type text},",
+        "\t\t{\"возраст\", Int64.Type},",
+        "\t\t{\"возрастная_группа\", type text},",
+        "\t\t{\"регион_проживания\", type text},",
+        "\t\t{\"дата_регистрации_карты\", type datetime}",
+        "\t})",
+        "in",
+        "\tTyped"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "dim_suppliers",
+    "columns": [
+     {
+      "name": "id_поставщика",
+      "dataType": "int64",
+      "sourceColumn": "id_поставщика",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "наименование_поставщика",
+      "dataType": "string",
+      "sourceColumn": "наименование_поставщика",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "город_поставщика",
+      "dataType": "string",
+      "sourceColumn": "город_поставщика",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "профиль_поставки",
+      "dataType": "string",
+      "sourceColumn": "профиль_поставки",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "dim_suppliers",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tSource = Excel.Workbook(File.Contents(\"C:\\Users\\Tefi\\Desktop\\Kimi_stat\\Соседушка_данные.xlsx\"), true, true),",
+        "\tT = Table.SelectRows(Source, each [Item] = \"dim_suppliers\" and ([Kind] = \"Sheet\" or [Kind] = \"Table\")){0}[Data],",
+        "\tTyped = Table.TransformColumnTypes(T,{",
+        "\t\t{\"id_поставщика\", Int64.Type},",
+        "\t\t{\"наименование_поставщика\", type text},",
+        "\t\t{\"город_поставщика\", type text},",
+        "\t\t{\"профиль_поставки\", type text}",
+        "\t})",
+        "in",
+        "\tTyped"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "dim_calendar",
+    "columns": [
+     {
+      "name": "Date",
+      "dataType": "dateTime",
+      "sourceColumn": "Date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Год",
+      "dataType": "int64",
+      "sourceColumn": "Год",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Номер месяца",
+      "dataType": "int64",
+      "sourceColumn": "Номер месяца",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Месяц",
+      "dataType": "string",
+      "sourceColumn": "Месяц",
+      "summarizeBy": "none",
+      "sortByColumn": "Номер месяца"
+     },
+     {
+      "name": "Квартал",
+      "dataType": "string",
+      "sourceColumn": "Квартал",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "ГодМесяцНомер",
+      "dataType": "int64",
+      "sourceColumn": "ГодМесяцНомер",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Год-Месяц",
+      "dataType": "string",
+      "sourceColumn": "Год-Месяц",
+      "summarizeBy": "none",
+      "sortByColumn": "ГодМесяцНомер"
+     },
+     {
+      "name": "День недели",
+      "dataType": "string",
+      "sourceColumn": "День недели",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Выходной",
+      "dataType": "string",
+      "sourceColumn": "Выходной",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "dim_calendar",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "\tStartDate = #date(2024, 1, 1),",
+        "\tEndDate = #date(2025, 12, 31),",
+        "\tDays = Duration.Days(EndDate - StartDate) + 1,",
+        "\tDates = List.Dates(StartDate, Days, #duration(1, 0, 0, 0)),",
+        "\tToTable = Table.FromList(Dates, Splitter.SplitByNothing(), {\"Date\"}),",
+        "\tTyped = Table.TransformColumnTypes(ToTable, {{\"Date\", type date}}),",
+        "\tAddYear = Table.AddColumn(Typed, \"Год\", each Date.Year([Date]), Int64.Type),",
+        "\tAddMonthNum = Table.AddColumn(AddYear, \"Номер месяца\", each Date.Month([Date]), Int64.Type),",
+        "\tAddMonth = Table.AddColumn(AddMonthNum, \"Месяц\", each Date.ToText([Date], \"MMMM\", \"ru-RU\"), type text),",
+        "\tAddQuarter = Table.AddColumn(AddMonth, \"Квартал\", each \"Квартал \" & Text.From(Date.QuarterOfYear([Date])), type text),",
+        "\tAddYMNum = Table.AddColumn(AddQuarter, \"ГодМесяцНомер\", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),",
+        "\tAddYM = Table.AddColumn(AddYMNum, \"Год-Месяц\", each Text.From(Date.Year([Date])) & \"-\" & Text.PadStart(Text.From(Date.Month([Date])), 2, \"0\"), type text),",
+        "\tAddWeekday = Table.AddColumn(AddYM, \"День недели\", each Date.ToText([Date], \"dddd\", \"ru-RU\"), type text),",
+        "\tAddHoliday = Table.AddColumn(AddWeekday, \"Выходной\", each if Date.DayOfWeek([Date], Day.Monday) >= 5 then \"Выходной\" else \"Будни\", type text)",
+        "in",
+        "\tAddHoliday"
+       ]
+      }
+     }
+    ],
+    "annotations": [
+     {
+      "name": "__PBI_DateTableDateColumn",
+      "value": "Date"
+     }
+    ]
+   }
+  ],
+  "relationships": [
+   {
+    "name": "e02e5df1-4931-5655-b257-2162e539cbc9",
+    "fromTable": "fact_sales",
+    "fromColumn": "id_магазина",
+    "toTable": "dim_stores",
+    "toColumn": "id_магазина",
+    "crossFilteringBehavior": "oneDirection"
+   },
+   {
+    "name": "c819bd5e-c4e9-506f-89d9-d83ee519677e",
+    "fromTable": "fact_sales",
+    "fromColumn": "id_товара",
+    "toTable": "dim_products",
+    "toColumn": "id_товара",
+    "crossFilteringBehavior": "oneDirection"
+   },
+   {
+    "name": "a17cb0fa-742a-5f03-9448-2e0fb05dbed6",
+    "fromTable": "fact_sales",
+    "fromColumn": "id_клиента",
+    "toTable": "dim_customers",
+    "toColumn": "id_клиента",
+    "crossFilteringBehavior": "oneDirection"
+   },
+   {
+    "name": "b3d9b0b6-eb90-5efb-924b-320308bb1420",
+    "fromTable": "fact_sales",
+    "fromColumn": "дата",
+    "toTable": "dim_calendar",
+    "toColumn": "Date",
+    "crossFilteringBehavior": "oneDirection"
+   },
+   {
+    "name": "4c7d8aa5-a5e5-5264-a3b8-ee46a6d8cdf0",
+    "fromTable": "dim_products",
+    "fromColumn": "id_поставщика",
+    "toTable": "dim_suppliers",
+    "toColumn": "id_поставщика",
+    "crossFilteringBehavior": "oneDirection"
+   }
+  ]
+ }
+}
